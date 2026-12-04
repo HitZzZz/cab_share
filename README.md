@@ -4,6 +4,19 @@ A Flutter ride-sharing app. Anyone driving from point A to point B posts a trip 
 
 Sign-in is with Google (Firebase Auth), and data lives in Cloud Firestore (project `cab-share-b91c`). The app has light and dark themes: it follows the phone's setting, or you choose one in the account menu.
 
+## Download the APK
+
+[`apk/cab_share.apk`](apk/cab_share.apk) is a ready-to-install Android build (release, version 1.0.0, about 21 MB). It's for 64-bit ARM phones (`arm64-v8a`), which covers nearly every Android phone from the last several years. To install it, open the file on the phone and allow **Install unknown apps** when Android asks.
+
+It's signed with the debug key, so Google sign-in works with the SHA-1 already registered in Firebase. Before publishing on Google Play, create your own release signing key (and add its SHA-1 to Firebase).
+
+To update the APK after changing the app:
+
+```powershell
+flutter build apk --release --split-per-abi
+Copy-Item build\app\outputs\flutter-apk\app-arm64-v8a-release.apk apk\cab_share.apk -Force
+```
+
 ## How it works
 
 There are no fixed roles: one account can book seats one day and drive the next.
