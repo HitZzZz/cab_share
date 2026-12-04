@@ -1,0 +1,100 @@
+rules_version = '2';
+
+// Paste into Firebase console → Firestore Database → Rules, then Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function myProfile() {
+      return get(/databases/$(database)/documents/users/$(me())).data;
+    }
+    function rideBefore(rideId) {
+      return get(/databases/$(database)/documents/rides/$(rideId)).data;
+    }
+    function rideAfter(rideId) {
+      return getAfter(/databases/$(database)/documents/rides/$(rideId)).data;
+    }
+
+    // ---------------------------------------------------------------- users
+    // Only you can read your own profile. Your phone number reaches others
+    // only through ride requests.
+    match /users/{userId} {
+      allow read: if signedIn() && me() == userId;
+      allow create, update: if signedIn() && me() == userId;
+      allow delete: if false;
+    }
+
+    // ---------------------------------------------------------------- rides
+    // Public trip info; no phone numbers or number plates here.
+    match /rides/{rideId} {
+      allow read: if signedIn();
+
+      allow create: if signedIn()
+        // anyone who added car details can post a trip
+        && myProfile().get('carNumber', '') is string
+        && myProfile().get('carNumber', '').size() > 0
+        && request.resource.data.driverId == me()
+        && request.resource.data.totalSeats is int
+        && request.resource.data.totalSeats >= 1
+        && request.resource.data.totalSeats <= 5
+        && request.resource.data.availableSeats == request.resource.data.totalSeats
+        && request.resource.data.status == 'open';
+
+      allow update: if signedIn()
+        && resource.data.driverId == me()
+        && request.resource.data.driverId == resource.data.driverId
+        && request.resource.data.totalSeats == resource.data.totalSeats
+        && request.resource.data.availableSeats is int
+        && request.resource.data.availableSeats >= 0
+        && request.resource.data.availableSeats <= resource.data.totalSeats
+        && request.resource.data.status in ['open', 'full', 'cancelled'];
+
+      allow delete: if false;
+    }
+
+    // ------------------------------------------------------------- requests
+    // id = <rideId>_<passengerId>. Visible to that passenger and that driver.
+    match /requests/{reqId} {
+      allow read: if signedIn()
+        && (resource.data.passengerId == me() || resource.data.driverId == me());
+
+      // Anyone asks for a seat on someone else's open ride that has seats.
+      allow create: if signedIn()
+        && request.resource.data.driverId != me()
+        && reqId == request.resource.data.rideId + '_' + me()
+        && request.resource.data.passengerId == me()
+        && request.resource.data.status == 'pending'
+        && request.resource.data.keys().hasOnly([
+             'rideId', 'driverId', 'passengerId', 'passengerName',
+             'passengerPhone', 'passengerPhoto', 'status', 'from', 'to',
+             'departureTime', 'createdAt'])
+        && rideBefore(request.resource.data.rideId).driverId == request.resource.data.driverId
+        && rideBefore(request.resource.data.rideId).status == 'open'
+        && rideBefore(request.resource.data.rideId).availableSeats > 0;
+
+      // Driver accepts (must take exactly one seat in the same write),
+      // rejects, or cancels.
+      allow update: if signedIn()
+        && resource.data.driverId == me()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+             'status', 'driverName', 'driverPhone', 'carModel', 'carNumber',
+             'respondedAt'])
+        && (
+          (resource.data.status == 'pending'
+             && request.resource.data.status == 'rejected')
+          || (resource.data.status == 'pending'
+             && request.resource.data.status == 'accepted'
+             && rideAfter(resource.data.rideId).availableSeats
+                  == rideBefore(resource.data.rideId).availableSeats - 1)
+          || (resource.data.status in ['pending', 'accepted']
+             && request.resource.data.status == 'cancelled')
+        );
+
+      // Passenger withdraws a request that is still pending.
+      allow delete: if signedIn()
+        && resource.data.passengerId == me()
+        && resource.data.status == 'pending';
+    }
+  }
+}
