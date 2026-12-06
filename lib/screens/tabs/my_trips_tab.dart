@@ -19,16 +19,20 @@ class MyTripsTab extends StatelessWidget {
       stream: FirestoreService.instance.driverRides(user.uid),
       builder: (context, snap) {
         if (snap.hasError) return Center(child: Text('Error: ${snap.error}'));
-        if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+        if (!snap.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
         final now = DateTime.now();
         final rides = snap.data!;
         final upcoming = rides
-            .where((r) => r.status != RideStatus.cancelled && r.departureTime.isAfter(now))
+            .where((r) =>
+                r.status != RideStatus.cancelled &&
+                r.departureTime.isAfter(now))
             .toList()
           ..sort((a, b) => a.departureTime.compareTo(b.departureTime));
         final past = rides.where((r) => !upcoming.contains(r)).toList();
-        final booked =
-            upcoming.fold<int>(0, (sum, r) => sum + r.totalSeats - r.availableSeats);
+        final booked = upcoming.fold<int>(
+            0, (sum, r) => sum + r.totalSeats - r.availableSeats);
 
         return ListView(
           padding: const EdgeInsets.only(bottom: 100),
@@ -68,7 +72,8 @@ class MyTripsTab extends StatelessWidget {
             ],
             if (past.isNotEmpty) ...[
               const SectionTitle('Past & cancelled'),
-              for (final r in past) Opacity(opacity: 0.65, child: _tripCard(context, r)),
+              for (final r in past)
+                Opacity(opacity: 0.65, child: _tripCard(context, r)),
             ],
           ],
         );

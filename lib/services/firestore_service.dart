@@ -39,9 +39,11 @@ class FirestoreService {
     required String destination,
     required DateTime departureTime,
     required int seats,
+    required int farePerSeat,
     String notes = '',
   }) {
     return _rides.add({
+      'farePerSeat': farePerSeat,
       'driverId': driver.uid,
       'driverName': driver.name,
       'driverPhoto': driver.photoUrl,
@@ -58,10 +60,8 @@ class FirestoreService {
   }
 
   /// Upcoming rides that still have seats, soonest first.
-  Stream<List<Ride>> openRides() => _rides
-      .where('status', isEqualTo: RideStatus.open)
-      .snapshots()
-      .map((q) {
+  Stream<List<Ride>> openRides() =>
+      _rides.where('status', isEqualTo: RideStatus.open).snapshots().map((q) {
         final now = DateTime.now();
         final list = q.docs
             .map(Ride.fromDoc)
@@ -105,8 +105,11 @@ class FirestoreService {
 
   // ------------------------------------------------------------- requests
 
-  Future<void> requestSeat(Ride ride, AppUser passenger) {
+  /// Passenger asks for [seats] seats on [ride].
+  Future<void> requestSeats(Ride ride, AppUser passenger, int seats) {
     return _requests.doc(RideRequest.docId(ride.id, passenger.uid)).set({
+      'seats': seats,
+      'farePerSeat': ride.farePerSeat,
       'rideId': ride.id,
       'driverId': ride.driverId,
       'passengerId': passenger.uid,
@@ -133,6 +136,13 @@ class FirestoreService {
           .snapshots()
           .map((q) => q.docs.map(RideRequest.fromDoc).toList());
 
+  /// Every request on every trip this user drives, soonest trip first.
+  Stream<List<RideRequest>> driverRequests(String driverId) => _requests
+      .where('driverId', isEqualTo: driverId)
+      .snapshots()
+      .map((q) => q.docs.map(RideRequest.fromDoc).toList()
+        ..sort((a, b) => a.departureTime.compareTo(b.departureTime)));
+
   /// All requests a passenger made, soonest trip first.
   Stream<List<RideRequest>> passengerRequests(String passengerId) => _requests
       .where('passengerId', isEqualTo: passengerId)
@@ -147,10 +157,10 @@ class FirestoreService {
           .where('rideId', isEqualTo: rideId)
           .where('passengerId', isEqualTo: passengerId)
           .snapshots()
-          .map((q) =>
-              q.docs.isEmpty ? null : RideRequest.fromDoc(q.docs.first));
+          .map(
+              (q) => q.docs.isEmpty ? null : RideRequest.fromDoc(q.docs.first));
 
-  /// Accepts a request and takes one seat, atomically. The driver's phone and
+  /// Accepts a request and takes its seats, atomically. The driver's phone and
   /// number plate are copied onto the request so the passenger can see them.
   Future<void> acceptRequest(RideRequest req, AppUser driver) {
     return _db.runTransaction((tx) async {
@@ -170,9 +180,15 @@ class FirestoreService {
         throw Exception('This ride is cancelled.');
       }
       final seatsLeft = (ride['availableSeats'] as num).toInt();
-      if (seatsLeft <= 0) throw Exception('No seats left on this ride.');
+      final wanted = ((reqSnap.data()!['seats'] ?? 1) as num).toInt();
+      if (seatsLeft < wanted) {
+        throw Exception(seatsLeft == 0
+            ? 'No seats left on this ride.'
+            : 'Only $seatsLeft seat${seatsLeft == 1 ? '' : 's'} left, '
+                'but this request is for $wanted.');
+      }
 
-      final newSeats = seatsLeft - 1;
+      final newSeats = seatsLeft - wanted;
       tx.update(rideRef, {
         'availableSeats': newSeats,
         'status': newSeats == 0 ? RideStatus.full : RideStatus.open,

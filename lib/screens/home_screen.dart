@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/app_user.dart';
+import '../models/ride_request.dart';
 import '../services/ads_service.dart';
 import '../services/firestore_service.dart';
 import '../widgets/account_menu.dart';
@@ -10,6 +11,7 @@ import 'profile_setup_screen.dart';
 import 'tabs/bookings_tab.dart';
 import 'tabs/find_rides_tab.dart';
 import 'tabs/my_trips_tab.dart';
+import 'tabs/requests_tab.dart';
 import 'trips/create_trip_screen.dart';
 
 /// One account, both sides: find and book rides, or post your own trips.
@@ -22,7 +24,17 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  static const _tripsTab = 3;
   int _tab = 0;
+
+  /// Pending requests on this user's upcoming trips, for the tab badge.
+  late final Stream<int> _pendingCount = FirestoreService.instance
+      .driverRequests(widget.user.uid)
+      .map((list) => list
+          .where((r) =>
+              r.status == RequestStatus.pending &&
+              r.departureTime.isAfter(DateTime.now()))
+          .length);
 
   @override
   void initState() {
@@ -57,10 +69,11 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           FindRidesTab(user: widget.user),
           BookingsTab(user: widget.user),
+          RequestsTab(user: widget.user),
           MyTripsTab(user: widget.user),
         ],
       ),
-      floatingActionButton: _tab == 2
+      floatingActionButton: _tab == _tripsTab
           ? FloatingActionButton.extended(
               onPressed: () => openCreateTrip(context, widget.user),
               icon: const Icon(Icons.add_road_rounded),
@@ -78,26 +91,42 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _navBar() {
-    return NavigationBar(
-      selectedIndex: _tab,
-      onDestinationSelected: (i) => setState(() => _tab = i),
-      destinations: const [
-        NavigationDestination(
-          icon: Icon(Icons.search_rounded),
-          selectedIcon: Icon(Icons.travel_explore_rounded),
-          label: 'Find rides',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.confirmation_number_outlined),
-          selectedIcon: Icon(Icons.confirmation_number_rounded),
-          label: 'My bookings',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.directions_car_outlined),
-          selectedIcon: Icon(Icons.directions_car_rounded),
-          label: 'My trips',
-        ),
-      ],
+    return StreamBuilder<int>(
+      stream: _pendingCount,
+      builder: (context, snap) {
+        final pending = snap.data ?? 0;
+        Widget withBadge(IconData icon) => Badge(
+              isLabelVisible: pending > 0,
+              label: Text('$pending'),
+              child: Icon(icon),
+            );
+        return NavigationBar(
+          selectedIndex: _tab,
+          onDestinationSelected: (i) => setState(() => _tab = i),
+          destinations: [
+            const NavigationDestination(
+              icon: Icon(Icons.search_rounded),
+              selectedIcon: Icon(Icons.travel_explore_rounded),
+              label: 'Find rides',
+            ),
+            const NavigationDestination(
+              icon: Icon(Icons.confirmation_number_outlined),
+              selectedIcon: Icon(Icons.confirmation_number_rounded),
+              label: 'Bookings',
+            ),
+            NavigationDestination(
+              icon: withBadge(Icons.inbox_outlined),
+              selectedIcon: withBadge(Icons.inbox_rounded),
+              label: 'Requests',
+            ),
+            const NavigationDestination(
+              icon: Icon(Icons.directions_car_outlined),
+              selectedIcon: Icon(Icons.directions_car_rounded),
+              label: 'My trips',
+            ),
+          ],
+        );
+      },
     );
   }
 }

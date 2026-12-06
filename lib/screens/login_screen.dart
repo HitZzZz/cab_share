@@ -47,24 +47,32 @@ class _LoginScreenState extends State<LoginScreen> {
                             color: on.withOpacity(0.15),
                             shape: BoxShape.circle,
                           ),
-                          child: Icon(Icons.local_taxi_rounded, size: 56, color: on),
+                          child: Icon(Icons.local_taxi_rounded,
+                              size: 56, color: on),
                         ),
                         const SizedBox(height: 24),
                         Text('Cab Share',
-                            style: t.displaySmall
-                                ?.copyWith(color: on, fontWeight: FontWeight.w800)),
+                            style: t.displaySmall?.copyWith(
+                                color: on, fontWeight: FontWeight.w800)),
                         const SizedBox(height: 8),
                         Text('Share the ride. Split the road.',
-                            style: t.titleMedium?.copyWith(color: on.withOpacity(0.85))),
+                            style: t.titleMedium
+                                ?.copyWith(color: on.withOpacity(0.85))),
                         const SizedBox(height: 32),
                         const Wrap(
                           spacing: 10,
                           runSpacing: 10,
                           alignment: WrapAlignment.center,
                           children: [
-                            _Feature(icon: Icons.add_road_rounded, text: 'Post trips'),
-                            _Feature(icon: Icons.event_seat_rounded, text: 'Book seats'),
-                            _Feature(icon: Icons.verified_user_rounded, text: 'Contact on confirm'),
+                            _Feature(
+                                icon: Icons.add_road_rounded,
+                                text: 'Post trips'),
+                            _Feature(
+                                icon: Icons.event_seat_rounded,
+                                text: 'Book seats'),
+                            _Feature(
+                                icon: Icons.verified_user_rounded,
+                                text: 'Contact on confirm'),
                           ],
                         ),
                       ],
@@ -78,17 +86,20 @@ class _LoginScreenState extends State<LoginScreen> {
               padding: EdgeInsets.fromLTRB(24, 28, 24, 24 + bottomInset),
               decoration: BoxDecoration(
                 color: cs.surface,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(32)),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text('Welcome',
-                      style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+                      style: t.headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.w800)),
                   const SizedBox(height: 6),
                   Text('Sign in to find a ride or offer your free seats',
                       textAlign: TextAlign.center,
-                      style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+                      style:
+                          t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
                   const SizedBox(height: 24),
                   SizedBox(
                     width: double.infinity,
@@ -105,13 +116,15 @@ class _LoginScreenState extends State<LoginScreen> {
                             const SizedBox(
                                 width: 22,
                                 height: 22,
-                                child: CircularProgressIndicator(strokeWidth: 2.5))
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2.5))
                           else
                             const GoogleLogo(size: 22),
                           const SizedBox(width: 12),
                           Text('Continue with Google',
                               style: t.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.w700, color: cs.onSurface)),
+                                  fontWeight: FontWeight.w700,
+                                  color: cs.onSurface)),
                         ],
                       ),
                     ),

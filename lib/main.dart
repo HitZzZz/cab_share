@@ -17,7 +17,8 @@ Future<void> main() async {
   await ThemeController.init();
   Object? initError;
   try {
-    await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+    await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform);
   } catch (e) {
     initError = e;
   }

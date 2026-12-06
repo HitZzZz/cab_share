@@ -39,6 +39,9 @@ service cloud.firestore {
         && request.resource.data.totalSeats >= 1
         && request.resource.data.totalSeats <= 5
         && request.resource.data.availableSeats == request.resource.data.totalSeats
+        && request.resource.data.farePerSeat is int
+        && request.resource.data.farePerSeat >= 0
+        && request.resource.data.farePerSeat <= 99999
         && request.resource.data.status == 'open';
 
       allow update: if signedIn()
@@ -48,6 +51,8 @@ service cloud.firestore {
         && request.resource.data.availableSeats is int
         && request.resource.data.availableSeats >= 0
         && request.resource.data.availableSeats <= resource.data.totalSeats
+        // the fare can't change once passengers may have booked
+        && request.resource.data.get('farePerSeat', 0) == resource.data.get('farePerSeat', 0)
         && request.resource.data.status in ['open', 'full', 'cancelled'];
 
       allow delete: if false;
@@ -59,7 +64,8 @@ service cloud.firestore {
       allow read: if signedIn()
         && (resource.data.passengerId == me() || resource.data.driverId == me());
 
-      // Anyone asks for a seat on someone else's open ride that has seats.
+      // Anyone asks for 1+ seats on someone else's open ride that has them,
+      // at the ride's own fare.
       allow create: if signedIn()
         && request.resource.data.driverId != me()
         && reqId == request.resource.data.rideId + '_' + me()
@@ -68,13 +74,17 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly([
              'rideId', 'driverId', 'passengerId', 'passengerName',
              'passengerPhone', 'passengerPhoto', 'status', 'from', 'to',
-             'departureTime', 'createdAt'])
+             'departureTime', 'createdAt', 'seats', 'farePerSeat'])
+        && request.resource.data.seats is int
+        && request.resource.data.seats >= 1
+        && request.resource.data.seats <= rideBefore(request.resource.data.rideId).availableSeats
+        && request.resource.data.farePerSeat
+             == rideBefore(request.resource.data.rideId).get('farePerSeat', 0)
         && rideBefore(request.resource.data.rideId).driverId == request.resource.data.driverId
-        && rideBefore(request.resource.data.rideId).status == 'open'
-        && rideBefore(request.resource.data.rideId).availableSeats > 0;
+        && rideBefore(request.resource.data.rideId).status == 'open';
 
-      // Driver accepts (must take exactly one seat in the same write),
-      // rejects, or cancels.
+      // Driver accepts (must take exactly the requested seats in the same
+      // write), rejects, or cancels.
       allow update: if signedIn()
         && resource.data.driverId == me()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
@@ -86,7 +96,8 @@ service cloud.firestore {
           || (resource.data.status == 'pending'
              && request.resource.data.status == 'accepted'
              && rideAfter(resource.data.rideId).availableSeats
-                  == rideBefore(resource.data.rideId).availableSeats - 1)
+                  == rideBefore(resource.data.rideId).availableSeats
+                       - resource.data.get('seats', 1))
           || (resource.data.status in ['pending', 'accepted']
              && request.resource.data.status == 'cancelled')
         );

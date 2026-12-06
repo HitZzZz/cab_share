@@ -11,6 +11,15 @@ String formatDay(DateTime t) => DateFormat('EEE, d MMM').format(t);
 String formatTime(DateTime t) => DateFormat('h:mm a').format(t);
 String formatDateTime(DateTime t) => '${formatDay(t)} • ${formatTime(t)}';
 
+final _rupees = NumberFormat.decimalPattern('en_IN');
+
+/// "₹1,250", or "Free" for 0.
+String formatFare(int amount) =>
+    amount <= 0 ? 'Free' : '₹${_rupees.format(amount)}';
+
+/// "1 seat" / "3 seats".
+String seatsLabel(int n) => n == 1 ? '1 seat' : '$n seats';
+
 DateTime dateOnly(DateTime t) => DateTime(t.year, t.month, t.day);
 bool isSameDay(DateTime a, DateTime b) => dateOnly(a) == dateOnly(b);
 
@@ -59,7 +68,8 @@ LinearGradient brandGradient(ColorScheme cs) => LinearGradient(
 // ------------------------------------------------------------------ widgets
 
 class UserAvatar extends StatelessWidget {
-  const UserAvatar({super.key, this.photoUrl, required this.name, this.radius = 20});
+  const UserAvatar(
+      {super.key, this.photoUrl, required this.name, this.radius = 20});
   final String? photoUrl;
   final String name;
   final double radius;
@@ -76,7 +86,8 @@ class UserAvatar extends StatelessWidget {
       child: hasPhoto
           ? null
           : Text(name.isEmpty ? '?' : name[0].toUpperCase(),
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: radius * 0.8)),
+              style: TextStyle(
+                  fontWeight: FontWeight.w700, fontSize: radius * 0.8)),
     );
   }
 }
@@ -111,7 +122,8 @@ class StatusChip extends StatelessWidget {
             decoration: BoxDecoration(color: fg, shape: BoxShape.circle)),
         const SizedBox(width: 6),
         Text(label,
-            style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 12)),
+            style: TextStyle(
+                color: fg, fontWeight: FontWeight.w700, fontSize: 12)),
       ]),
     );
   }
@@ -140,8 +152,8 @@ class DateBadge extends StatelessWidget {
             style: t.labelSmall?.copyWith(
                 color: color, fontWeight: FontWeight.w800, letterSpacing: 1)),
         Text('${date.day}',
-            style: t.headlineSmall
-                ?.copyWith(color: color, fontWeight: FontWeight.w800, height: 1.1)),
+            style: t.headlineSmall?.copyWith(
+                color: color, fontWeight: FontWeight.w800, height: 1.1)),
         Text(DateFormat('EEE').format(date),
             style: t.labelSmall?.copyWith(color: color.withOpacity(0.8))),
       ]),
@@ -151,7 +163,8 @@ class DateBadge extends StatelessWidget {
 
 /// Vertical "from → to" timeline.
 class RouteTimeline extends StatelessWidget {
-  const RouteTimeline({super.key, required this.from, required this.to, this.dense = false});
+  const RouteTimeline(
+      {super.key, required this.from, required this.to, this.dense = false});
   final String from;
   final String to;
   final bool dense;
@@ -162,8 +175,10 @@ class RouteTimeline extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final place = (dense ? t.titleSmall : t.titleMedium)
         ?.copyWith(fontWeight: FontWeight.w700);
-    final label = t.labelSmall
-        ?.copyWith(color: cs.onSurfaceVariant, letterSpacing: 1, fontWeight: FontWeight.w600);
+    final label = t.labelSmall?.copyWith(
+        color: cs.onSurfaceVariant,
+        letterSpacing: 1,
+        fontWeight: FontWeight.w600);
 
     Widget dot(Color c, {bool hollow = false}) => Container(
           width: 12,
@@ -201,10 +216,12 @@ class RouteTimeline extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('FROM', style: label),
-                Text(from, style: place, maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(from,
+                    style: place, maxLines: 1, overflow: TextOverflow.ellipsis),
                 SizedBox(height: dense ? 8 : 12),
                 Text('TO', style: label),
-                Text(to, style: place, maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(to,
+                    style: place, maxLines: 1, overflow: TextOverflow.ellipsis),
               ],
             ),
           ),
@@ -215,7 +232,8 @@ class RouteTimeline extends StatelessWidget {
 }
 
 class SeatsIndicator extends StatelessWidget {
-  const SeatsIndicator({super.key, required this.available, required this.total});
+  const SeatsIndicator(
+      {super.key, required this.available, required this.total});
   final int available;
   final int total;
 
@@ -240,7 +258,8 @@ class SeatsIndicator extends StatelessWidget {
 }
 
 class RideCard extends StatelessWidget {
-  const RideCard({super.key, required this.ride, this.onTap, this.showDriver = true});
+  const RideCard(
+      {super.key, required this.ride, this.onTap, this.showDriver = true});
   final Ride ride;
   final VoidCallback? onTap;
   final bool showDriver;
@@ -267,13 +286,29 @@ class RideCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(formatTime(ride.departureTime),
-                          style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                          style: t.titleLarge
+                              ?.copyWith(fontWeight: FontWeight.w800)),
                       Text(relativeDay(ride.departureTime),
-                          style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+                          style: t.bodySmall
+                              ?.copyWith(color: cs.onSurfaceVariant)),
                     ],
                   ),
                 ),
-                StatusChip(ride.status),
+                Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  StatusChip(ride.status),
+                  const SizedBox(height: 6),
+                  Text.rich(TextSpan(children: [
+                    TextSpan(
+                        text: formatFare(ride.farePerSeat),
+                        style: t.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w800, color: cs.primary)),
+                    if (ride.farePerSeat > 0)
+                      TextSpan(
+                          text: ' /seat',
+                          style: t.bodySmall
+                              ?.copyWith(color: cs.onSurfaceVariant)),
+                  ])),
+                ]),
               ]),
               const SizedBox(height: 16),
               RouteTimeline(from: ride.origin, to: ride.destination),
@@ -282,7 +317,10 @@ class RideCard extends StatelessWidget {
               const SizedBox(height: 12),
               Row(children: [
                 if (showDriver) ...[
-                  UserAvatar(photoUrl: ride.driverPhoto, name: ride.driverName, radius: 16),
+                  UserAvatar(
+                      photoUrl: ride.driverPhoto,
+                      name: ride.driverName,
+                      radius: 16),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
@@ -291,20 +329,24 @@ class RideCard extends StatelessWidget {
                         Text(ride.driverName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: t.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
+                            style: t.labelLarge
+                                ?.copyWith(fontWeight: FontWeight.w700)),
                         Text(ride.carModel,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+                            style: t.bodySmall
+                                ?.copyWith(color: cs.onSurfaceVariant)),
                       ],
                     ),
                   ),
                 ] else
                   Expanded(
                     child: Text('$booked of ${ride.totalSeats} booked',
-                        style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+                        style:
+                            t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
                   ),
-                SeatsIndicator(available: ride.availableSeats, total: ride.totalSeats),
+                SeatsIndicator(
+                    available: ride.availableSeats, total: ride.totalSeats),
               ]),
             ],
           ),
@@ -361,7 +403,8 @@ class DriverContactCard extends StatelessWidget {
             Icon(Icons.verified_rounded, color: on, size: 18),
             const SizedBox(width: 6),
             Text('Seat confirmed • Your driver',
-                style: t.labelLarge?.copyWith(color: on, fontWeight: FontWeight.w700)),
+                style: t.labelLarge
+                    ?.copyWith(color: on, fontWeight: FontWeight.w700)),
           ]),
           const SizedBox(height: 14),
           Row(children: [
@@ -369,7 +412,8 @@ class DriverContactCard extends StatelessWidget {
               radius: 24,
               backgroundColor: on.withOpacity(0.2),
               child: Text(name.isEmpty ? '?' : name[0].toUpperCase(),
-                  style: TextStyle(color: on, fontWeight: FontWeight.w800, fontSize: 20)),
+                  style: TextStyle(
+                      color: on, fontWeight: FontWeight.w800, fontSize: 20)),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -377,13 +421,16 @@ class DriverContactCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(name,
-                      style: t.titleMedium?.copyWith(color: on, fontWeight: FontWeight.w800)),
+                      style: t.titleMedium
+                          ?.copyWith(color: on, fontWeight: FontWeight.w800)),
                   Text(request.carModel ?? '',
-                      style: t.bodyMedium?.copyWith(color: on.withOpacity(0.85))),
+                      style:
+                          t.bodyMedium?.copyWith(color: on.withOpacity(0.85))),
                 ],
               ),
             ),
-            if ((request.carNumber ?? '').isNotEmpty) NumberPlate(request.carNumber!),
+            if ((request.carNumber ?? '').isNotEmpty)
+              NumberPlate(request.carNumber!),
           ]),
           const SizedBox(height: 14),
           Container(
@@ -397,7 +444,8 @@ class DriverContactCard extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(phone.isEmpty ? '-' : phone,
-                    style: t.titleMedium?.copyWith(color: on, fontWeight: FontWeight.w700)),
+                    style: t.titleMedium
+                        ?.copyWith(color: on, fontWeight: FontWeight.w700)),
               ),
               if (phone.isNotEmpty)
                 FilledButton.icon(
@@ -455,11 +503,12 @@ class HeroHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(title,
-                  style: t.headlineSmall
-                      ?.copyWith(color: cs.onPrimary, fontWeight: FontWeight.w800)),
+                  style: t.headlineSmall?.copyWith(
+                      color: cs.onPrimary, fontWeight: FontWeight.w800)),
               const SizedBox(height: 4),
               Text(subtitle,
-                  style: t.bodyMedium?.copyWith(color: cs.onPrimary.withOpacity(0.85))),
+                  style: t.bodyMedium
+                      ?.copyWith(color: cs.onPrimary.withOpacity(0.85))),
               if (child != null) ...[const SizedBox(height: 16), child!],
             ],
           ),
@@ -487,8 +536,11 @@ class StatPill extends StatelessWidget {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(value,
-            style: t.titleLarge?.copyWith(color: cs.onPrimary, fontWeight: FontWeight.w800)),
-        Text(label, style: t.labelSmall?.copyWith(color: cs.onPrimary.withOpacity(0.85))),
+            style: t.titleLarge
+                ?.copyWith(color: cs.onPrimary, fontWeight: FontWeight.w800)),
+        Text(label,
+            style:
+                t.labelSmall?.copyWith(color: cs.onPrimary.withOpacity(0.85))),
       ]),
     );
   }
@@ -516,7 +568,8 @@ class SectionTitle extends StatelessWidget {
 }
 
 class EmptyState extends StatelessWidget {
-  const EmptyState({super.key, required this.icon, required this.title, this.text});
+  const EmptyState(
+      {super.key, required this.icon, required this.title, this.text});
   final IconData icon;
   final String title;
   final String? text;
@@ -551,7 +604,8 @@ class EmptyState extends StatelessWidget {
 
 /// Icon + caption + value inside a tinted box.
 class InfoMessage extends StatelessWidget {
-  const InfoMessage({super.key, required this.icon, required this.text, this.color});
+  const InfoMessage(
+      {super.key, required this.icon, required this.text, this.color});
   final IconData icon;
   final String text;
   final Color? color;
@@ -569,7 +623,8 @@ class InfoMessage extends StatelessWidget {
       child: Row(children: [
         Icon(icon, color: c),
         const SizedBox(width: 12),
-        Expanded(child: Text(text, style: Theme.of(context).textTheme.bodyMedium)),
+        Expanded(
+            child: Text(text, style: Theme.of(context).textTheme.bodyMedium)),
       ]),
     );
   }

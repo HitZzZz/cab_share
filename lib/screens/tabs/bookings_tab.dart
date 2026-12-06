@@ -17,10 +17,15 @@ class BookingsTab extends StatelessWidget {
       stream: FirestoreService.instance.passengerRequests(user.uid),
       builder: (context, snap) {
         if (snap.hasError) return Center(child: Text('Error: ${snap.error}'));
-        if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+        if (!snap.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
         final now = DateTime.now();
-        final upcoming = snap.data!.where((r) => r.departureTime.isAfter(now)).toList();
-        final past = snap.data!.where((r) => !r.departureTime.isAfter(now)).toList()
+        final upcoming =
+            snap.data!.where((r) => r.departureTime.isAfter(now)).toList();
+        final past = snap.data!
+            .where((r) => !r.departureTime.isAfter(now))
+            .toList()
           ..sort((a, b) => b.departureTime.compareTo(a.departureTime));
 
         if (upcoming.isEmpty && past.isEmpty) {
@@ -43,7 +48,8 @@ class BookingsTab extends StatelessWidget {
             if (past.isNotEmpty) ...[
               const SectionTitle('Past'),
               for (final r in past)
-                Opacity(opacity: 0.65, child: _BookingCard(request: r, user: user)),
+                Opacity(
+                    opacity: 0.65, child: _BookingCard(request: r, user: user)),
             ],
           ],
         );
@@ -71,7 +77,8 @@ class _BookingCard extends StatelessWidget {
           onTap: () => Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) => RideDetailScreen(rideId: request.rideId, passenger: user),
+              builder: (_) =>
+                  RideDetailScreen(rideId: request.rideId, passenger: user),
             ),
           ),
           child: Padding(
@@ -87,16 +94,31 @@ class _BookingCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(formatTime(request.departureTime),
-                            style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                            style: t.titleLarge
+                                ?.copyWith(fontWeight: FontWeight.w800)),
                         Text(relativeDay(request.departureTime),
-                            style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+                            style: t.bodySmall
+                                ?.copyWith(color: cs.onSurfaceVariant)),
                       ],
                     ),
                   ),
                   StatusChip(request.status),
                 ]),
                 const SizedBox(height: 16),
-                RouteTimeline(from: request.origin, to: request.destination, dense: true),
+                RouteTimeline(
+                    from: request.origin, to: request.destination, dense: true),
+                const SizedBox(height: 12),
+                Row(children: [
+                  Icon(Icons.event_seat_rounded, size: 18, color: cs.primary),
+                  const SizedBox(width: 6),
+                  Text(seatsLabel(request.seats),
+                      style:
+                          t.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
+                  const Spacer(),
+                  Text(formatFare(request.totalFare),
+                      style: t.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800, color: cs.primary)),
+                ]),
                 if (showContact) ...[
                   const SizedBox(height: 16),
                   DriverContactCard(request: request),

@@ -48,9 +48,11 @@ class _AccountSheet extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(user.name,
-                        style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                        style: t.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w800)),
                     Text(user.email,
-                        style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+                        style:
+                            t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
                     if (user.hasCar) ...[
                       const SizedBox(height: 4),
                       Text('${user.carModel} • ${user.carNumber}',
@@ -61,7 +63,8 @@ class _AccountSheet extends StatelessWidget {
               ),
             ]),
             const SizedBox(height: 20),
-            Text('Appearance', style: t.labelLarge?.copyWith(color: cs.onSurfaceVariant)),
+            Text('Appearance',
+                style: t.labelLarge?.copyWith(color: cs.onSurfaceVariant)),
             const SizedBox(height: 8),
             ValueListenableBuilder<ThemeMode>(
               valueListenable: ThemeController.instance,
@@ -82,7 +85,8 @@ class _AccountSheet extends StatelessWidget {
                       label: Text('Dark')),
                 ],
                 selected: {mode},
-                onSelectionChanged: (s) => ThemeController.instance.setMode(s.first),
+                onSelectionChanged: (s) =>
+                    ThemeController.instance.setMode(s.first),
               ),
             ),
             const SizedBox(height: 16),
@@ -95,7 +99,8 @@ class _AccountSheet extends StatelessWidget {
                 Navigator.pop(context);
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (_) => ProfileSetupScreen(existing: user)),
+                  MaterialPageRoute(
+                      builder: (_) => ProfileSetupScreen(existing: user)),
                 );
               },
             ),

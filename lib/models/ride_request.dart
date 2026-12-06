@@ -22,6 +22,12 @@ class RideRequest {
   final String? passengerPhoto;
   final String status;
 
+  /// How many seats the passenger asked for, and the fare per seat when
+  /// they asked.
+  final int seats;
+  final int farePerSeat;
+  int get totalFare => seats * farePerSeat;
+
   // Copy of the trip, so the passenger's list needs no extra reads.
   final String origin;
   final String destination;
@@ -44,6 +50,8 @@ class RideRequest {
     required this.origin,
     required this.destination,
     required this.departureTime,
+    this.seats = 1,
+    this.farePerSeat = 0,
     this.passengerPhoto,
     this.driverName,
     this.driverPhone,
@@ -65,6 +73,8 @@ class RideRequest {
       passengerPhone: d['passengerPhone'] ?? '',
       passengerPhoto: d['passengerPhoto'],
       status: d['status'] ?? RequestStatus.pending,
+      seats: ((d['seats'] ?? 1) as num).toInt(),
+      farePerSeat: ((d['farePerSeat'] ?? 0) as num).toInt(),
       origin: d['from'] ?? '',
       destination: d['to'] ?? '',
       departureTime: (d['departureTime'] as Timestamp).toDate(),

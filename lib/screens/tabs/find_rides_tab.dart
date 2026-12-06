@@ -111,8 +111,8 @@ class _FindRidesTabState extends State<FindRidesTab> {
                     onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) =>
-                            RideDetailScreen(rideId: r.id, passenger: widget.user),
+                        builder: (_) => RideDetailScreen(
+                            rideId: r.id, passenger: widget.user),
                       ),
                     ),
                   ),
@@ -128,14 +128,16 @@ class _FindRidesTabState extends State<FindRidesTab> {
     final days = List.generate(7, (i) => today.add(Duration(days: i)));
     final customDay = _day != null && !days.any((d) => isSameDay(d, _day!));
 
-    Widget chip(String label, bool selected, VoidCallback onTap, {IconData? icon}) =>
+    Widget chip(String label, bool selected, VoidCallback onTap,
+            {IconData? icon}) =>
         Padding(
           padding: const EdgeInsets.only(right: 8),
           child: ChoiceChip(
             label: Text(label),
             avatar: icon == null
                 ? null
-                : Icon(icon, size: 16, color: selected ? cs.onPrimary : cs.primary),
+                : Icon(icon,
+                    size: 16, color: selected ? cs.onPrimary : cs.primary),
             selected: selected,
             onSelected: (_) => onTap(),
             labelStyle: TextStyle(

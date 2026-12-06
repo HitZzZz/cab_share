@@ -48,10 +48,12 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: cs.surfaceContainerHighest.withOpacity(0.55),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        border: OutlineInputBorder(borderRadius: radius16, borderSide: BorderSide.none),
-        enabledBorder:
-            OutlineInputBorder(borderRadius: radius16, borderSide: BorderSide.none),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        border: OutlineInputBorder(
+            borderRadius: radius16, borderSide: BorderSide.none),
+        enabledBorder: OutlineInputBorder(
+            borderRadius: radius16, borderSide: BorderSide.none),
         focusedBorder: OutlineInputBorder(
           borderRadius: radius16,
           borderSide: BorderSide(color: cs.primary, width: 1.6),
@@ -78,7 +80,8 @@ class AppTheme {
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        extendedTextStyle: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+        extendedTextStyle:
+            text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
       ),
       chipTheme: ChipThemeData(
         shape: const StadiumBorder(),

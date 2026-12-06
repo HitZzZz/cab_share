@@ -41,14 +41,15 @@ class AdsService {
     final done = Completer<void>();
     ConsentInformation.instance.requestConsentInfoUpdate(
       ConsentRequestParameters(),
-      () => ConsentForm.loadAndShowConsentFormIfRequired((_) => done.complete()),
+      () =>
+          ConsentForm.loadAndShowConsentFormIfRequired((_) => done.complete()),
       (_) => done.complete(), // offline etc.: fall back to what was stored
     );
     await done.future;
 
-    privacyOptionsRequired.value =
-        await ConsentInformation.instance.getPrivacyOptionsRequirementStatus() ==
-            PrivacyOptionsRequirementStatus.required;
+    privacyOptionsRequired.value = await ConsentInformation.instance
+            .getPrivacyOptionsRequirementStatus() ==
+        PrivacyOptionsRequirementStatus.required;
 
     if (await ConsentInformation.instance.canRequestAds()) {
       await _startSdk();

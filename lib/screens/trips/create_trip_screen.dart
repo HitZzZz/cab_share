@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../models/app_user.dart';
 import '../../services/firestore_service.dart';
@@ -17,6 +18,8 @@ class _CreateTripScreenState extends State<CreateTripScreen> {
   final _from = TextEditingController();
   final _to = TextEditingController();
   final _notes = TextEditingController();
+  final _fare = TextEditingController();
+  int get _fareValue => int.tryParse(_fare.text.trim()) ?? 0;
   DateTime? _date;
   TimeOfDay? _time;
   int _seats = 1;
@@ -24,13 +27,15 @@ class _CreateTripScreenState extends State<CreateTripScreen> {
 
   DateTime? get _departure => _date == null || _time == null
       ? null
-      : DateTime(_date!.year, _date!.month, _date!.day, _time!.hour, _time!.minute);
+      : DateTime(
+          _date!.year, _date!.month, _date!.day, _time!.hour, _time!.minute);
 
   @override
   void dispose() {
     _from.dispose();
     _to.dispose();
     _notes.dispose();
+    _fare.dispose();
     super.dispose();
   }
 
@@ -82,6 +87,7 @@ class _CreateTripScreenState extends State<CreateTripScreen> {
         destination: _to.text.trim(),
         departureTime: departure,
         seats: _seats,
+        farePerSeat: _fareValue,
         notes: _notes.text.trim(),
       ),
       success: 'Trip posted',
@@ -117,7 +123,8 @@ class _CreateTripScreenState extends State<CreateTripScreen> {
                     textCapitalization: TextCapitalization.words,
                     decoration: InputDecoration(
                       labelText: 'From',
-                      prefixIcon: Icon(Icons.trip_origin_rounded, color: cs.primary),
+                      prefixIcon:
+                          Icon(Icons.trip_origin_rounded, color: cs.primary),
                     ),
                     validator: _required,
                   ),
@@ -127,7 +134,8 @@ class _CreateTripScreenState extends State<CreateTripScreen> {
                     textCapitalization: TextCapitalization.words,
                     decoration: InputDecoration(
                       labelText: 'To',
-                      prefixIcon: Icon(Icons.location_on_rounded, color: cs.tertiary),
+                      prefixIcon:
+                          Icon(Icons.location_on_rounded, color: cs.tertiary),
                     ),
                     validator: _required,
                   ),
@@ -142,7 +150,10 @@ class _CreateTripScreenState extends State<CreateTripScreen> {
             ]),
             const _Label('Date & time'),
             Wrap(spacing: 8, children: [
-              for (final (label, day) in [('Today', today), ('Tomorrow', tomorrow)])
+              for (final (label, day) in [
+                ('Today', today),
+                ('Tomorrow', tomorrow)
+              ])
                 ChoiceChip(
                   label: Text(label),
                   selected: _date != null && isSameDay(_date!, day),
@@ -203,10 +214,36 @@ class _CreateTripScreenState extends State<CreateTripScreen> {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(
-                _seats == 1 ? 'Offering 1 seat' : 'Offering $_seats seats',
+                'Offering ${seatsLabel(_seats)}',
                 style: TextStyle(color: cs.onSurfaceVariant),
               ),
             ),
+            const _Label('Fare per seat'),
+            TextFormField(
+              controller: _fare,
+              keyboardType: TextInputType.number,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(5),
+              ],
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(
+                prefixText: '₹ ',
+                hintText: '0 for free',
+                helperText: 'What each passenger pays you for one seat',
+              ),
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? 'Enter a fare (0 for free)'
+                  : null,
+            ),
+            if (_fareValue > 0) ...[
+              const SizedBox(height: 10),
+              InfoMessage(
+                icon: Icons.payments_outlined,
+                text: 'Up to ${formatFare(_fareValue * _seats)} if all '
+                    '${seatsLabel(_seats)} are booked',
+              ),
+            ],
             const _Label('Notes (optional)'),
             TextFormField(
               controller: _notes,
@@ -265,7 +302,9 @@ class _PickerTile extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final set = value != null;
     return Material(
-      color: set ? cs.primaryContainer : cs.surfaceContainerHighest.withOpacity(0.55),
+      color: set
+          ? cs.primaryContainer
+          : cs.surfaceContainerHighest.withOpacity(0.55),
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
@@ -281,14 +320,17 @@ class _PickerTile extends StatelessWidget {
                 children: [
                   Text(label,
                       style: t.labelSmall?.copyWith(
-                          color: set ? cs.onPrimaryContainer : cs.onSurfaceVariant)),
+                          color: set
+                              ? cs.onPrimaryContainer
+                              : cs.onSurfaceVariant)),
                   const SizedBox(height: 2),
                   Text(value ?? 'Select',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: t.titleSmall?.copyWith(
                         fontWeight: FontWeight.w800,
-                        color: set ? cs.onPrimaryContainer : cs.onSurfaceVariant,
+                        color:
+                            set ? cs.onPrimaryContainer : cs.onSurfaceVariant,
                       )),
                 ],
               ),
@@ -301,7 +343,8 @@ class _PickerTile extends StatelessWidget {
 }
 
 class _SeatOption extends StatelessWidget {
-  const _SeatOption({required this.seats, required this.selected, required this.onTap});
+  const _SeatOption(
+      {required this.seats, required this.selected, required this.onTap});
   final int seats;
   final bool selected;
   final VoidCallback onTap;
@@ -314,7 +357,9 @@ class _SeatOption extends StatelessWidget {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
       decoration: BoxDecoration(
-        color: selected ? cs.primary : cs.surfaceContainerHighest.withOpacity(0.55),
+        color: selected
+            ? cs.primary
+            : cs.surfaceContainerHighest.withOpacity(0.55),
         borderRadius: BorderRadius.circular(18),
       ),
       child: InkWell(
@@ -324,7 +369,8 @@ class _SeatOption extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 14),
           child: Column(children: [
             Text('$seats',
-                style: t.headlineSmall?.copyWith(color: fg, fontWeight: FontWeight.w800)),
+                style: t.headlineSmall
+                    ?.copyWith(color: fg, fontWeight: FontWeight.w800)),
             const SizedBox(height: 2),
             Icon(Icons.event_seat_rounded,
                 size: 18, color: selected ? fg : cs.onSurfaceVariant),

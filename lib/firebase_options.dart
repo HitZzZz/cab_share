@@ -63,9 +63,10 @@ class DefaultFirebaseOptions {
     messagingSenderId: '681894385191',
     projectId: 'cab-share-b91c',
     storageBucket: 'cab-share-b91c.firebasestorage.app',
-    androidClientId: '681894385191-0bip1mmp5m36mm0o17ggv1cf6h403gqn.apps.googleusercontent.com',
-    iosClientId: '681894385191-cu12r511jbp131b8flk21nqfa4iftr3c.apps.googleusercontent.com',
+    androidClientId:
+        '681894385191-0bip1mmp5m36mm0o17ggv1cf6h403gqn.apps.googleusercontent.com',
+    iosClientId:
+        '681894385191-cu12r511jbp131b8flk21nqfa4iftr3c.apps.googleusercontent.com',
     iosBundleId: 'com.example.cabShare',
   );
-
 }

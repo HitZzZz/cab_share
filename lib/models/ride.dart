@@ -24,6 +24,9 @@ class Ride {
   final String status;
   final String notes;
 
+  /// Price of one seat in rupees; 0 = free.
+  final int farePerSeat;
+
   const Ride({
     required this.id,
     required this.driverId,
@@ -37,6 +40,7 @@ class Ride {
     required this.status,
     this.driverPhoto,
     this.notes = '',
+    this.farePerSeat = 0,
   });
 
   bool get isBookable =>
@@ -59,6 +63,7 @@ class Ride {
       availableSeats: d['availableSeats'] ?? 0,
       status: d['status'] ?? RideStatus.open,
       notes: d['notes'] ?? '',
+      farePerSeat: ((d['farePerSeat'] ?? 0) as num).toInt(),
     );
   }
 }

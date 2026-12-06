@@ -23,21 +23,24 @@ There are no fixed roles: one account can book seats one day and drive the next.
 
 | Tab | What you can do |
 | --- | --- |
-| **Find rides** | Search by place, filter by date (Today, Tomorrow, the next few days, or pick a date), open a trip and request a seat, and withdraw a pending request |
-| **My bookings** | See your requests, upcoming and past. Once a request is confirmed, you see the driver's name, mobile number, car and number plate, with a **Call** button |
-| **My trips** | Post a trip (from, to, date, departure time, 1–5 seats, notes), accept or decline requests, call confirmed passengers, and cancel a trip. Accepting lowers the seat count, and the trip shows **Full** at 0 |
+| **Find rides** | Search by place, filter by date (Today, Tomorrow, the next few days, or pick a date), see the fare per seat, open a trip, pick how many seats you want (up to the seats left) and request them, and withdraw a pending request |
+| **Bookings** | See your requests, upcoming and past, with seats and total fare. Once a request is confirmed, you see the driver's name, mobile number, car and number plate, with a **Call** button |
+| **Requests** | For drivers: every request on your upcoming trips in one place, with a badge for the ones waiting. Shows seats wanted and fare, with **Accept** / **Decline**, plus your confirmed passengers and expected earnings |
+| **My trips** | Post a trip (from, to, date, departure time, 1–5 seats, fare per seat in ₹ (0 = free), notes), manage requests per trip, call confirmed passengers, and cancel a trip. Accepting takes all the requested seats at once, and the trip shows **Full** at 0 |
 
 To post trips, add your car once. Either turn on **I also drive** in your profile, or add it when you're asked the first time you tap **Post a trip**.
 
 ### Data (Firestore)
 
 - `users/{uid}`: name, email, photo, phone, plus carModel and carNumber if you drive
-- `rides/{rideId}`: driver id, name, car model, from, to, departureTime, totalSeats, availableSeats, status (`open` / `full` / `cancelled`)
-- `requests/{rideId}_{passengerId}`: passenger info and status (`pending` / `accepted` / `rejected` / `cancelled`). When the driver accepts, their phone, car and number plate are copied here
+- `rides/{rideId}`: driver id, name, car model, from, to, departureTime, totalSeats, availableSeats, farePerSeat, status (`open` / `full` / `cancelled`)
+- `requests/{rideId}_{passengerId}`: passenger info, seats, farePerSeat and status (`pending` / `accepted` / `rejected` / `cancelled`). When the driver accepts, their phone, car and number plate are copied here
 
-Accepting is a Firestore **transaction**: it re-checks the free seats, so two passengers can't get the last seat. `firestore.rules` does three things:
+Accepting is a Firestore **transaction**: it re-checks the free seats, so two passengers can't get the last seat. `firestore.rules` does these things:
 
 - keeps phone numbers private until a request is accepted
+- limits a request to the seats still free, at the trip's own fare, and makes accepting take exactly the requested seats
+- locks the fare once a trip is posted
 - lets only people with car details post trips
 - stops you from booking your own trip
 
